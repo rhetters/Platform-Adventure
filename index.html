@@ -1,1 +1,1303 @@
-Paste code here.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Canvas Craft & Drawing Fashion Show</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Fashion Show Winner -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Fredoka', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Responsive Canvas container wrapper */
+        .canvas-container {
+            touch-action: none; /* Prevents scrolling while drawing on mobile */
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        /* Pulsing & bounce animations */
+        @keyframes pulse-subtle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 2s infinite ease-in-out;
+        }
+
+        .star-rating i {
+            transition: transform 0.15s ease, color 0.15s ease;
+        }
+        .star-rating i:hover {
+            transform: scale(1.25);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col overflow-x-hidden">
+
+    <!-- Device Selection Modal (Shows on startup if device not set) -->
+    <div id="deviceModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-slate-200 animate-pulse-subtle">
+            <div class="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-indigo-600 text-3xl">
+                <i class="fa-solid fa-display"></i>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">Welcome!</h2>
+            <p class="text-slate-600 mb-6 font-medium">Please select your device mode to optimize controls:</p>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="selectDevice('mobile')" class="bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-bold p-5 rounded-2xl shadow-lg transition duration-200 flex flex-col items-center gap-2 border-b-4 border-purple-800">
+                    <i class="fa-solid fa-mobile-screen-button text-4xl"></i>
+                    <span class="text-lg">Mobile</span>
+                </button>
+                <button onclick="selectDevice('computer')" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold p-5 rounded-2xl shadow-lg transition duration-200 flex flex-col items-center gap-2 border-b-4 border-blue-800">
+                    <i class="fa-solid fa-desktop text-4xl"></i>
+                    <span class="text-lg">Computer</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="appContainer" class="flex-1 flex flex-col hidden">
+
+        <!-- Top Navigation Bar -->
+        <header id="mainHeader" class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+                <button onclick="confirmGoHome()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl font-bold transition flex items-center gap-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Menu</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🎨</span>
+                    <h1 class="text-xl sm:text-2xl font-black bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+                        Paint Craft
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Device Mode Badge Indicator -->
+                <button onclick="openDeviceModal()" id="deviceBadge" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 shadow-inner transition">
+                    <i id="deviceIcon" class="fa-solid"></i>
+                    <span id="deviceText" class="capitalize"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN MENU SCREEN -->
+        <section id="menuScreen" class="flex-1 flex flex-col items-center justify-center p-4 max-w-4xl mx-auto w-full">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl sm:text-5xl font-extrabold text-slate-800 mb-3">Choose Your Game Mode</h2>
+                <p class="text-slate-500 font-medium text-base sm:text-lg">Draw freely on saved canvases or challenge friends in a Fashion Show!</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 w-full max-w-3xl mb-8">
+                <!-- Free Draw Mode Card -->
+                <div onclick="openSavesMenu()" class="bg-gradient-to-br from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 cursor-pointer rounded-3xl p-6 sm:p-8 text-white shadow-xl hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 flex flex-col justify-between border-b-8 border-indigo-900 group">
+                    <div>
+                        <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-4 text-3xl group-hover:scale-110 transition duration-300">
+                            <i class="fa-solid fa-palette"></i>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold mb-2">Normal Drawing</h3>
+                        <p class="text-blue-100 font-medium text-sm sm:text-base">Express your creativity! Automatically saves your art into 3 persistent slots.</p>
+                    </div>
+                    <div class="mt-6 flex items-center gap-2 font-bold bg-white/10 w-fit px-4 py-2 rounded-xl border border-white/20">
+                        <span>Open Save Slots</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+
+                <!-- Drawing Fashion Show Card -->
+                <div onclick="openFashionSetup()" class="bg-gradient-to-br from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 cursor-pointer rounded-3xl p-6 sm:p-8 text-white shadow-xl hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 flex flex-col justify-between border-b-8 border-pink-900 group">
+                    <div>
+                        <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-4 text-3xl group-hover:scale-110 transition duration-300">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold mb-2">Fashion Show</h3>
+                        <p class="text-purple-100 font-medium text-sm sm:text-base">Pass-and-play party game! Draw to custom themes, pass the device, and rate each other's masterpieces.</p>
+                    </div>
+                    <div class="mt-6 flex items-center gap-2 font-bold bg-white/10 w-fit px-4 py-2 rounded-xl border border-white/20">
+                        <span>Start Party</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FREE DRAW SAVES MENU SCREEN -->
+        <section id="savesMenuScreen" class="hidden flex-1 p-4 max-w-5xl mx-auto w-full flex flex-col">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Your Saved Canvases</h2>
+                    <p class="text-slate-500 text-sm sm:text-base font-medium">Select a slot to continue drawing. Changes are saved automatically when leaving!</p>
+                </div>
+                <button onclick="showScreen('menuScreen')" class="bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 px-4 py-2 rounded-xl text-sm transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                </button>
+            </div>
+
+            <!-- 3 Save Slots Grid -->
+            <div class="grid md:grid-cols-3 gap-6 flex-1 items-start">
+                <!-- Slot 1 -->
+                <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-lg flex flex-col items-center text-center group hover:border-blue-400 transition">
+                    <h3 class="font-extrabold text-lg text-slate-700 mb-3">Save Slot 1</h3>
+                    <div class="w-full aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden mb-4 flex items-center justify-center relative shadow-inner">
+                        <img id="slotPreview1" class="w-full h-full object-contain hidden" alt="Slot 1 preview">
+                        <div id="slotEmpty1" class="text-slate-400 flex flex-col items-center">
+                            <i class="fa-solid fa-file-circle-plus text-4xl mb-2"></i>
+                            <span class="text-xs font-bold">Empty Canvas</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 w-full">
+                        <button onclick="loadSaveSlot(1)" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-md">
+                            Draw / Edit
+                        </button>
+                        <button onclick="clearSaveSlot(1)" class="bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold py-2.5 px-3 rounded-xl text-sm transition" title="Clear Slot">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slot 2 -->
+                <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-lg flex flex-col items-center text-center group hover:border-blue-400 transition">
+                    <h3 class="font-extrabold text-lg text-slate-700 mb-3">Save Slot 2</h3>
+                    <div class="w-full aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden mb-4 flex items-center justify-center relative shadow-inner">
+                        <img id="slotPreview2" class="w-full h-full object-contain hidden" alt="Slot 2 preview">
+                        <div id="slotEmpty2" class="text-slate-400 flex flex-col items-center">
+                            <i class="fa-solid fa-file-circle-plus text-4xl mb-2"></i>
+                            <span class="text-xs font-bold">Empty Canvas</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 w-full">
+                        <button onclick="loadSaveSlot(2)" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-md">
+                            Draw / Edit
+                        </button>
+                        <button onclick="clearSaveSlot(2)" class="bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold py-2.5 px-3 rounded-xl text-sm transition" title="Clear Slot">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slot 3 -->
+                <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-lg flex flex-col items-center text-center group hover:border-blue-400 transition">
+                    <h3 class="font-extrabold text-lg text-slate-700 mb-3">Save Slot 3</h3>
+                    <div class="w-full aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden mb-4 flex items-center justify-center relative shadow-inner">
+                        <img id="slotPreview3" class="w-full h-full object-contain hidden" alt="Slot 3 preview">
+                        <div id="slotEmpty3" class="text-slate-400 flex flex-col items-center">
+                            <i class="fa-solid fa-file-circle-plus text-4xl mb-2"></i>
+                            <span class="text-xs font-bold">Empty Canvas</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 w-full">
+                        <button onclick="loadSaveSlot(3)" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-md">
+                            Draw / Edit
+                        </button>
+                        <button onclick="clearSaveSlot(3)" class="bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold py-2.5 px-3 rounded-xl text-sm transition" title="Clear Slot">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FASHION SHOW SETUP SCREEN -->
+        <section id="fashionSetupScreen" class="hidden flex-1 p-4 max-w-3xl mx-auto w-full flex flex-col justify-center">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 flex items-center gap-2">
+                            <span>👑</span> Fashion Show Setup
+                        </h2>
+                        <p class="text-slate-500 text-sm font-medium">Add players and configure round options!</p>
+                    </div>
+                    <button onclick="showScreen('menuScreen')" class="bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 px-3 py-1.5 rounded-xl text-sm">
+                        Cancel
+                    </button>
+                </div>
+
+                <!-- Theme Selection -->
+                <div class="mb-5">
+                    <label class="block font-extrabold text-slate-700 text-sm mb-2">Fashion Topic / Prompt:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="customPromptInput" placeholder="e.g. Cyberpunk Outfit, Red Carpet Dress, Superhero Mask..." class="flex-1 bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-purple-500 text-sm sm:text-base">
+                        <button onclick="generateRandomPrompt()" class="bg-purple-100 hover:bg-purple-200 text-purple-700 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 transition whitespace-nowrap">
+                            <i class="fa-solid fa-dice"></i> Random
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Timer Selection -->
+                <div class="mb-5">
+                    <label class="block font-extrabold text-slate-700 text-sm mb-2">Drawing Timer:</label>
+                    <select id="timerSelect" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-purple-500 text-sm sm:text-base">
+                        <option value="0">No Timer (Relaxed Drawing)</option>
+                        <option value="30">30 Seconds</option>
+                        <option value="60" selected>60 Seconds (Standard)</option>
+                        <option value="90">90 Seconds</option>
+                        <option value="120">120 Seconds</option>
+                    </select>
+                </div>
+
+                <!-- Add Player Form -->
+                <div class="mb-5">
+                    <label class="block font-extrabold text-slate-700 text-sm mb-2">Add Players (No email needed):</label>
+                    <form onsubmit="addFashionPlayer(event)" class="flex gap-2">
+                        <input type="text" id="playerNameInput" placeholder="Enter player name..." maxlength="20" class="flex-1 bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-purple-500 text-sm sm:text-base">
+                        <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition flex items-center gap-1 shadow-md">
+                            <i class="fa-solid fa-user-plus"></i> Add
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Player Roster List -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Registered Players (<span id="playerCount">0</span>)</span>
+                        <span class="text-xs text-purple-600 font-bold" id="playerMinWarn">At least 2 players required to start</span>
+                    </div>
+                    <div id="playerList" class="min-h-[90px] max-h-[150px] overflow-y-auto bg-slate-50 rounded-2xl border-2 border-slate-200 p-3 flex flex-wrap gap-2 content-start">
+                        <!-- Player Pills populated dynamically -->
+                        <div id="emptyPlayerNotice" class="w-full h-16 flex items-center justify-center text-slate-400 text-sm font-medium">
+                            No players added yet. Type a name above to join!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Fashion Show Button -->
+                <button id="startFashionBtn" onclick="startFashionShowGame()" disabled class="w-full bg-slate-300 text-slate-500 cursor-not-allowed font-extrabold py-4 rounded-2xl text-lg shadow-lg transition duration-200 flex items-center justify-center gap-2 border-b-4 border-slate-400">
+                    <i class="fa-solid fa-play"></i> Start Fashion Show Game
+                </button>
+            </div>
+        </section>
+
+        <!-- PASS DEVICE INTERMEDIARY MODAL / SCREEN -->
+        <div id="passDeviceOverlay" class="hidden fixed inset-0 z-40 bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-purple-500">
+                <div class="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 text-purple-600 text-4xl animate-bounce">
+                    <i id="passDeviceIcon" class="fa-solid fa-hand-holding-hand"></i>
+                </div>
+                <h3 id="passDeviceTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">Pass Device!</h3>
+                <p id="passDeviceSubtitle" class="text-slate-600 font-medium mb-6">Hand the device to <span id="nextPlayerName" class="font-extrabold text-purple-600">Player 1</span>.</p>
+                <button onclick="acknowledgePassDevice()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-3.5 rounded-xl text-lg shadow-lg transition active:scale-95">
+                    I'm Ready to Draw!
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN DRAWING STUDIO SCREEN -->
+        <section id="studioScreen" class="hidden flex-1 flex flex-col p-2 sm:p-4 max-w-6xl mx-auto w-full h-[calc(100vh-65px)]">
+            
+            <!-- Game/Mode Context Header -->
+            <div class="bg-white rounded-2xl px-4 py-2 border border-slate-200 shadow-sm mb-2 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span id="modeTag" class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-lg">Normal Mode</span>
+                    <span id="turnInfo" class="font-bold text-slate-700 text-sm sm:text-base">Slot 1</span>
+                </div>
+                
+                <!-- Fashion Show Extra Info / Action -->
+                <div id="fashionHeaderActions" class="hidden flex items-center gap-3">
+                    <div id="timerDisplay" class="hidden items-center gap-1.5 bg-amber-100 text-amber-800 font-extrabold px-3 py-1 rounded-xl text-xs sm:text-sm shadow-sm animate-pulse">
+                        <i class="fa-solid fa-clock"></i> <span id="timeRemainingText">60s</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-500 hidden sm:block">
+                        Topic: <span id="currentPromptText" class="font-bold text-purple-700">Fashion Outfit</span>
+                    </div>
+                    <button onclick="submitFashionDrawing()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl shadow transition">
+                        Done & Submit <i class="fa-solid fa-check ml-1"></i>
+                    </button>
+                </div>
+
+                <!-- Free Draw Mode Extra Info / Action -->
+                <div id="freeDrawHeaderActions" class="flex items-center gap-2">
+                    <span id="autoSaveStatus" class="text-xs text-slate-400 font-medium hidden sm:inline"><i class="fa-solid fa-cloud"></i> Saved</span>
+                    <button onclick="saveAndExitFreeDraw()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl transition">
+                        Save & Exit
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toolbar & Controls Panel -->
+            <div class="bg-white rounded-2xl p-2 sm:p-3 border border-slate-200 shadow-md mb-2 flex flex-wrap items-center justify-between gap-2 text-slate-700">
+                
+                <!-- Tools Selection -->
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <button onclick="setTool('pencil')" id="tool-pencil" class="tool-btn active bg-slate-100 p-2.5 rounded-xl hover:bg-slate-200 transition text-slate-700 font-bold flex items-center gap-1 text-xs sm:text-sm" title="Pencil / Brush">
+                        <i class="fa-solid fa-pencil text-base"></i> <span class="hidden md:inline">Pencil</span>
+                    </button>
+                    <button onclick="setTool('bucket')" id="tool-bucket" class="tool-btn bg-slate-100 p-2.5 rounded-xl hover:bg-slate-200 transition text-slate-700 font-bold flex items-center gap-1 text-xs sm:text-sm" title="Fill Bucket">
+                        <i class="fa-solid fa-fill-drip text-base"></i> <span class="hidden md:inline">Fill Bucket</span>
+                    </button>
+                    <button onclick="setTool('picker')" id="tool-picker" class="tool-btn bg-slate-100 p-2.5 rounded-xl hover:bg-slate-200 transition text-slate-700 font-bold flex items-center gap-1 text-xs sm:text-sm" title="Color Eyedropper">
+                        <i class="fa-solid fa-eye-dropper text-base"></i> <span class="hidden md:inline">Picker</span>
+                    </button>
+                    <button onclick="setTool('eraser')" id="tool-eraser" class="tool-btn bg-slate-100 p-2.5 rounded-xl hover:bg-slate-200 transition text-slate-700 font-bold flex items-center gap-1 text-xs sm:text-sm" title="Eraser">
+                        <i class="fa-solid fa-eraser text-base"></i> <span class="hidden md:inline">Eraser</span>
+                    </button>
+                </div>
+
+                <!-- Ink / Brush Size Selector -->
+                <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <span class="text-xs font-extrabold text-slate-500 uppercase">Size</span>
+                    <input type="range" id="brushSize" min="1" max="50" value="5" class="w-20 sm:w-28 accent-purple-600 cursor-pointer">
+                    <span id="brushSizeValue" class="text-xs font-bold w-6 text-center">5px</span>
+                </div>
+
+                <!-- Undo / Redo / Clear Actions -->
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <button onclick="undo()" class="bg-slate-100 hover:bg-slate-200 p-2.5 rounded-xl transition text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1" title="Undo (Ctrl+Z)">
+                        <i class="fa-solid fa-rotate-left"></i> <span class="hidden lg:inline">Undo</span>
+                    </button>
+                    <button onclick="redo()" class="bg-slate-100 hover:bg-slate-200 p-2.5 rounded-xl transition text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1" title="Redo (Ctrl+Y)">
+                        <i class="fa-solid fa-rotate-right"></i> <span class="hidden lg:inline">Redo</span>
+                    </button>
+                    <button onclick="clearCanvas()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 p-2.5 rounded-xl transition font-bold text-xs sm:text-sm flex items-center gap-1" title="Clear Canvas">
+                        <i class="fa-solid fa-trash-can"></i> <span class="hidden lg:inline">Clear</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Color Palette Bar -->
+            <div class="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm mb-2 flex items-center justify-between gap-2 overflow-x-auto">
+                <!-- Color Presets -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="setColor('#000000')" class="color-preset w-8 h-8 rounded-full bg-black border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Black"></button>
+                    <button onclick="setColor('#ffffff')" class="color-preset w-8 h-8 rounded-full bg-white border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="White"></button>
+                    <button onclick="setColor('#ef4444')" class="color-preset w-8 h-8 rounded-full bg-red-500 border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Red"></button>
+                    <button onclick="setColor('#f97316')" class="color-preset w-8 h-8 rounded-full bg-orange-500 border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Orange"></button>
+                    <button onclick="setColor('#eab308')" class="color-preset w-8 h-8 rounded-full bg-yellow-500 border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Yellow"></button>
+                    <button onclick="setColor('#22c55e')" class="color-preset w-8 h-8 rounded-full bg-green-500 border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Green"></button>
+                    <button onclick="setColor('#3b82f6')" class="color-preset w-8 h-8 rounded-full bg-blue-500 border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Blue"></button>
+                    <button onclick="setColor('#a855f7')" class="color-preset w-8 h-8 rounded-full bg-purple-500 border-2 border-slate-300 transition transform hover:scale-110 active:scale-95" title="Purple"></button>
+                </div>
+
+                <!-- Custom Hex & Native Color Picker -->
+                <div class="flex items-center gap-2 border-l border-slate-200 pl-2">
+                    <div class="relative flex items-center">
+                        <input type="color" id="nativeColorPicker" value="#3b82f6" onchange="setColor(this.value)" class="w-8 h-8 rounded-lg cursor-pointer border-0 p-0">
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-100 rounded-lg px-2 py-1 border border-slate-200">
+                        <span class="text-xs font-bold text-slate-400">#</span>
+                        <input type="text" id="hexInput" placeholder="3b82f6" maxlength="6" oninput="handleHexInput(this.value)" class="w-16 text-xs font-mono font-bold bg-transparent border-0 focus:outline-none uppercase">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="flex-1 bg-slate-300 rounded-2xl p-2 border-2 border-slate-300 shadow-inner flex items-center justify-center overflow-hidden relative">
+                <div id="canvasWrapper" class="canvas-container relative bg-white shadow-xl rounded-xl overflow-hidden cursor-crosshair">
+                    <canvas id="paintCanvas" class="block bg-white"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- FASHION SHOW RATING SCREEN -->
+        <section id="ratingScreen" class="hidden flex-1 p-4 max-w-4xl mx-auto w-full flex flex-col items-center justify-center">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-2xl w-full text-center">
+                
+                <div class="inline-block bg-purple-100 text-purple-700 font-extrabold px-4 py-1.5 rounded-full text-xs sm:text-sm mb-3">
+                    Fashion Show Voting Phase
+                </div>
+
+                <h2 id="ratingPromptTitle" class="text-2xl sm:text-4xl font-black text-slate-800 mb-1">
+                    Rating Artwork #1
+                </h2>
+                <p id="artistNameDisplay" class="text-slate-500 font-semibold mb-6 text-sm sm:text-base">
+                    Created by: <span class="text-purple-600 font-bold">Player 1</span>
+                </p>
+
+                <!-- Artwork Preview Box -->
+                <div class="max-w-xl mx-auto aspect-video bg-slate-100 rounded-2xl border-4 border-slate-200 overflow-hidden shadow-inner mb-6 relative flex items-center justify-center">
+                    <img id="ratingArtworkImg" class="w-full h-full object-contain" alt="Fashion Drawing">
+                </div>
+
+                <!-- Rating Control Box -->
+                <div id="raterSection" class="max-w-md mx-auto bg-slate-50 p-6 rounded-2xl border-2 border-slate-200">
+                    <h3 class="font-bold text-slate-700 text-lg mb-1">
+                        <span id="currentRaterName" class="text-purple-600 font-extrabold">Player 2</span>, rate this drawing!
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">(You cannot rate your own drawing)</p>
+
+                    <!-- Star Rating Component -->
+                    <div class="star-rating flex items-center justify-center gap-2 mb-6 text-3xl sm:text-4xl text-amber-400">
+                        <i onclick="setStarRating(1)" data-star="1" class="fa-regular fa-star cursor-pointer"></i>
+                        <i onclick="setStarRating(2)" data-star="2" class="fa-regular fa-star cursor-pointer"></i>
+                        <i onclick="setStarRating(3)" data-star="3" class="fa-regular fa-star cursor-pointer"></i>
+                        <i onclick="setStarRating(4)" data-star="4" class="fa-regular fa-star cursor-pointer"></i>
+                        <i onclick="setStarRating(5)" data-star="5" class="fa-regular fa-star cursor-pointer"></i>
+                    </div>
+
+                    <button id="submitRatingBtn" onclick="submitCurrentRating()" disabled class="w-full bg-slate-300 text-slate-500 cursor-not-allowed font-extrabold py-3 rounded-xl text-base shadow-md transition active:scale-95">
+                        Submit Rating
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- FASHION SHOW RESULTS / LEADERBOARD SCREEN -->
+        <section id="resultsScreen" class="hidden flex-1 p-4 max-w-4xl mx-auto w-full flex flex-col justify-center items-center">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-2xl w-full text-center">
+                <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 text-4xl shadow-inner">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h2 class="text-3xl sm:text-5xl font-black text-slate-800 mb-2">Fashion Show Results!</h2>
+                <p class="text-slate-500 font-medium mb-6">Here is how everyone voted:</p>
+
+                <!-- Podium Leaderboard -->
+                <div id="leaderboardContainer" class="space-y-4 mb-8 max-w-2xl mx-auto">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <div class="flex gap-4 justify-center">
+                    <button onclick="openFashionSetup()" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-6 py-3.5 rounded-xl shadow-lg transition active:scale-95">
+                        Play Again <i class="fa-solid fa-rotate-right ml-2"></i>
+                    </button>
+                    <button onclick="showScreen('menuScreen')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold px-6 py-3.5 rounded-xl transition">
+                        Main Menu
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        /* ==========================================================================
+           GLOBAL STATE VARIABLES
+           ========================================================================== */
+        let currentDevice = localStorage.getItem('paintcraft_device') || null; // 'computer' or 'mobile'
+        let currentMode = 'freedraw'; // 'freedraw' or 'fashion'
+        
+        // Save Slots State (3 slots)
+        let activeSaveSlot = 1;
+
+        // Drawing Canvas State
+        let canvas, ctx;
+        let isDrawing = false;
+        let currentTool = 'pencil'; // 'pencil', 'bucket', 'picker', 'eraser'
+        let currentColor = '#3b82f6';
+        let brushSize = 5;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Undo & Redo Stacks
+        let undoStack = [];
+        let redoStack = [];
+        const MAX_STACK_SIZE = 25;
+
+        // Fashion Show State
+        let fashionPlayers = []; // [{id, name, drawingDataUrl, ratings: {raterId: score}}]
+        let fashionPrompt = "";
+        let fashionTimerDuration = 60; // in seconds (0 = no timer)
+        let fashionTimerInterval = null;
+        let fashionTimeRemaining = 0;
+
+        let currentFashionPlayerIdx = 0;
+        let currentRatingDrawingIdx = 0;
+        let currentRaterIdx = 0;
+        let selectedStarScore = 0;
+
+        // Sample Random Fashion Prompts
+        const RANDOM_PROMPTS = [
+            "Futuristic Cyberpunk Wear",
+            "Royalty Gala Dress / Suit",
+            "80s Retro Disco Outfit",
+            "Super Hero Costume",
+            "Beach Vacation Wear",
+            "Winter Wonderland Coat",
+            "Fantasy Knight Armor",
+            "Pop Star Stage Outfit"
+        ];
+
+        /* ==========================================================================
+           INITIALIZATION & DEVICE MODE SELECTION
+           ========================================================================== */
+        window.addEventListener('load', () => {
+            initCanvas();
+            loadSaveSlotsFromStorage();
+
+            if (!currentDevice) {
+                openDeviceModal();
+            } else {
+                applyDeviceMode(currentDevice);
+            }
+
+            document.getElementById('appContainer').classList.remove('hidden');
+
+            // Global Keyboard Shortcuts (Ctrl+Z, Ctrl+Y)
+            window.addEventListener('keydown', (e) => {
+                if (document.getElementById('studioScreen').classList.contains('hidden')) return;
+                
+                if (e.ctrlKey || e.metaKey) {
+                    if (e.key.toLowerCase() === 'z') {
+                        e.preventDefault();
+                        undo();
+                    } else if (e.key.toLowerCase() === 'y') {
+                        e.preventDefault();
+                        redo();
+                    }
+                }
+            });
+        });
+
+        function openDeviceModal() {
+            document.getElementById('deviceModal').classList.remove('hidden');
+        }
+
+        function selectDevice(mode) {
+            currentDevice = mode;
+            localStorage.setItem('paintcraft_device', mode);
+            applyDeviceMode(mode);
+            document.getElementById('deviceModal').classList.add('hidden');
+        }
+
+        function applyDeviceMode(mode) {
+            const badge = document.getElementById('deviceBadge');
+            const icon = document.getElementById('deviceIcon');
+            const text = document.getElementById('deviceText');
+
+            if (mode === 'mobile') {
+                badge.className = "px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 bg-purple-100 text-purple-700 border border-purple-300";
+                icon.className = "fa-solid fa-mobile-screen-button";
+                text.textContent = "Mobile Mode";
+            } else {
+                badge.className = "px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 bg-blue-100 text-blue-700 border border-blue-300";
+                icon.className = "fa-solid fa-desktop";
+                text.textContent = "Computer Mode";
+            }
+        }
+
+        /* ==========================================================================
+           NAVIGATION & SCREEN CONTROLLER
+           ========================================================================== */
+        function showScreen(screenId) {
+            // Clear any running fashion timer when leaving studio
+            if (screenId !== 'studioScreen') {
+                stopFashionTimer();
+            }
+
+            const screens = ['menuScreen', 'savesMenuScreen', 'fashionSetupScreen', 'studioScreen', 'ratingScreen', 'resultsScreen'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            // Handle layout adjustments on transition
+            if (screenId === 'studioScreen') {
+                setTimeout(resizeCanvas, 50);
+            }
+        }
+
+        function confirmGoHome() {
+            if (!document.getElementById('studioScreen').classList.contains('hidden')) {
+                if (currentMode === 'freedraw') {
+                    saveAndExitFreeDraw();
+                    return;
+                }
+            }
+            stopFashionTimer();
+            showScreen('menuScreen');
+        }
+
+        /* ==========================================================================
+           CANVAS ENGINE & DRAWING TOOLS
+           ========================================================================== */
+        function initCanvas() {
+            canvas = document.getElementById('paintCanvas');
+            ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+            // Brush size slider input binding
+            const sizeInput = document.getElementById('brushSize');
+            sizeInput.addEventListener('input', (e) => {
+                brushSize = e.target.value;
+                document.getElementById('brushSizeValue').textContent = `${brushSize}px`;
+            });
+
+            // Touch & Mouse Event Listeners
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseleave', stopDrawing);
+
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            canvas.addEventListener('touchend', stopDrawing, { passive: false });
+
+            // Resize listener
+            window.addEventListener('resize', debounce(resizeCanvas, 100));
+        }
+
+        function resizeCanvas() {
+            if (document.getElementById('studioScreen').classList.contains('hidden')) return;
+
+            const container = document.getElementById('canvasWrapper');
+            const rect = container.parentElement.getBoundingClientRect();
+            
+            const targetWidth = Math.min(rect.width - 20, 900);
+            const targetHeight = Math.min(rect.height - 20, 550);
+
+            const tempImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (tempImageData.width > 0 && tempImageData.height > 0) {
+                ctx.putImageData(tempImageData, 0, 0);
+            }
+        }
+
+        function getCanvasCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+
+            let clientX = e.clientX;
+            let clientY = e.clientY;
+
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            }
+
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function startDrawing(e) {
+            const coords = getCanvasCoordinates(e);
+            
+            if (currentTool === 'bucket') {
+                saveStateToUndo();
+                floodFill(Math.round(coords.x), Math.round(coords.y), currentColor);
+                triggerAutoSave();
+                return;
+            }
+
+            if (currentTool === 'picker') {
+                pickColorAt(Math.round(coords.x), Math.round(coords.y));
+                return;
+            }
+
+            isDrawing = true;
+            lastX = coords.x;
+            lastY = coords.y;
+
+            saveStateToUndo();
+
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, (currentTool === 'eraser' ? brushSize * 1.5 : brushSize) / 2, 0, Math.PI * 2);
+            ctx.fillStyle = currentTool === 'eraser' ? '#ffffff' : currentColor;
+            ctx.fill();
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+
+            const coords = getCanvasCoordinates(e);
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(coords.x, coords.y);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = currentTool === 'eraser' ? brushSize * 1.5 : brushSize;
+            ctx.strokeStyle = currentTool === 'eraser' ? '#ffffff' : currentColor;
+            ctx.stroke();
+
+            lastX = coords.x;
+            lastY = coords.y;
+        }
+
+        function stopDrawing() {
+            if (isDrawing) {
+                isDrawing = false;
+                triggerAutoSave();
+            }
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            startDrawing(e);
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            draw(e);
+        }
+
+        /* ==========================================================================
+           COLOR PICKER & FLOOD FILL (BUCKET) LOGIC
+           ========================================================================== */
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active', 'bg-purple-100', 'text-purple-700', 'border-2', 'border-purple-400'));
+            
+            const activeBtn = document.getElementById(`tool-${tool}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'bg-purple-100', 'text-purple-700', 'border-2', 'border-purple-400');
+            }
+        }
+
+        function setColor(colorHex) {
+            currentColor = colorHex;
+            document.getElementById('nativeColorPicker').value = colorHex;
+            document.getElementById('hexInput').value = colorHex.replace('#', '');
+
+            if (currentTool === 'eraser') {
+                setTool('pencil');
+            }
+        }
+
+        function handleHexInput(val) {
+            if (val.length === 6 && /^[0-9A-F]{6}$/i.test(val)) {
+                setColor(`#${val}`);
+            }
+        }
+
+        function pickColorAt(x, y) {
+            const pixel = ctx.getImageData(x, y, 1, 1).data;
+            const hex = "#" + ((1 << 24) + (pixel[0] << 16) + (pixel[1] << 8) + pixel[2]).toString(16).slice(1);
+            setColor(hex);
+            setTool('pencil');
+        }
+
+        function floodFill(startX, startY, fillHex) {
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imgData.data;
+
+            const targetColor = getPixelColor(data, startX, startY, canvas.width);
+            const fillColorRgb = hexToRgb(fillHex);
+
+            if (colorsMatch(targetColor, fillColorRgb)) return;
+
+            const queue = [[startX, startY]];
+            const width = canvas.width;
+            const height = canvas.height;
+
+            while (queue.length > 0) {
+                const [x, y] = queue.pop();
+                const idx = (y * width + x) * 4;
+
+                if (x < 0 || x >= width || y < 0 || y >= height) continue;
+
+                if (colorsMatch(getPixelColorByIdx(data, idx), targetColor)) {
+                    setPixelColorByIdx(data, idx, fillColorRgb);
+
+                    queue.push([x + 1, y]);
+                    queue.push([x - 1, y]);
+                    queue.push([x, y + 1]);
+                    queue.push([x, y - 1]);
+                }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function getPixelColor(data, x, y, width) {
+            const idx = (y * width + x) * 4;
+            return [data[idx], data[idx + 1], data[idx + 2], data[idx + 3]];
+        }
+
+        function getPixelColorByIdx(data, idx) {
+            return [data[idx], data[idx + 1], data[idx + 2], data[idx + 3]];
+        }
+
+        function setPixelColorByIdx(data, idx, rgb) {
+            data[idx] = rgb.r;
+            data[idx + 1] = rgb.g;
+            data[idx + 2] = rgb.b;
+            data[idx + 3] = 255;
+        }
+
+        function colorsMatch(a, b) {
+            if (Array.isArray(b)) {
+                return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+            }
+            return a[0] === b.r && a[1] === b.g && a[2] === b.b;
+        }
+
+        function hexToRgb(hex) {
+            let clean = hex.replace('#', '');
+            if (clean.length === 3) clean = clean.split('').map(c => c + c).join('');
+            const num = parseInt(clean, 16);
+            return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+        }
+
+        /* ==========================================================================
+           UNDO, REDO & CLEAR CANVAS
+           ========================================================================== */
+        function saveStateToUndo() {
+            if (undoStack.length >= MAX_STACK_SIZE) {
+                undoStack.shift();
+            }
+            undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+            redoStack = [];
+        }
+
+        function undo() {
+            if (undoStack.length > 0) {
+                redoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                const lastState = undoStack.pop();
+                ctx.putImageData(lastState, 0, 0);
+                triggerAutoSave();
+            }
+        }
+
+        function redo() {
+            if (redoStack.length > 0) {
+                undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                const nextState = redoStack.pop();
+                ctx.putImageData(nextState, 0, 0);
+                triggerAutoSave();
+            }
+        }
+
+        function clearCanvas() {
+            saveStateToUndo();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            triggerAutoSave();
+        }
+
+        /* ==========================================================================
+           FREE DRAW PERSISTENT SAVE SLOTS LOGIC
+           ========================================================================== */
+        function openSavesMenu() {
+            currentMode = 'freedraw';
+            loadSaveSlotsFromStorage();
+            showScreen('savesMenuScreen');
+        }
+
+        function loadSaveSlotsFromStorage() {
+            for (let i = 1; i <= 3; i++) {
+                const dataUrl = localStorage.getItem(`paintcraft_slot_${i}`);
+                const previewImg = document.getElementById(`slotPreview${i}`);
+                const emptyNotice = document.getElementById(`slotEmpty${i}`);
+
+                if (dataUrl) {
+                    previewImg.src = dataUrl;
+                    previewImg.classList.remove('hidden');
+                    emptyNotice.classList.add('hidden');
+                } else {
+                    previewImg.classList.add('hidden');
+                    emptyNotice.classList.remove('hidden');
+                }
+            }
+        }
+
+        function loadSaveSlot(slotNum) {
+            activeSaveSlot = slotNum;
+            currentMode = 'freedraw';
+
+            document.getElementById('modeTag').textContent = "Normal Drawing";
+            document.getElementById('modeTag').className = "bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-lg";
+            document.getElementById('turnInfo').textContent = `Slot ${slotNum}`;
+            document.getElementById('fashionHeaderActions').classList.add('hidden');
+            document.getElementById('freeDrawHeaderActions').classList.remove('hidden');
+
+            showScreen('studioScreen');
+
+            undoStack = [];
+            redoStack = [];
+
+            const savedData = localStorage.getItem(`paintcraft_slot_${slotNum}`);
+            if (savedData) {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                };
+                img.src = savedData;
+            } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function clearSaveSlot(slotNum) {
+            localStorage.removeItem(`paintcraft_slot_${slotNum}`);
+            loadSaveSlotsFromStorage();
+        }
+
+        function triggerAutoSave() {
+            if (currentMode !== 'freedraw') return;
+
+            const dataUrl = canvas.toDataURL();
+            localStorage.setItem(`paintcraft_slot_${activeSaveSlot}`, dataUrl);
+
+            const status = document.getElementById('autoSaveStatus');
+            status.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> Auto-Saved';
+            setTimeout(() => {
+                status.innerHTML = '<i class="fa-solid fa-cloud"></i> Saved';
+            }, 1500);
+        }
+
+        function saveAndExitFreeDraw() {
+            triggerAutoSave();
+            openSavesMenu();
+        }
+
+        /* ==========================================================================
+           FASHION SHOW PARTY GAME LOGIC
+           ========================================================================== */
+        function openFashionSetup() {
+            currentMode = 'fashion';
+            fashionPlayers = [];
+            renderPlayerList();
+            generateRandomPrompt();
+            showScreen('fashionSetupScreen');
+        }
+
+        function generateRandomPrompt() {
+            const randomIndex = Math.floor(Math.random() * RANDOM_PROMPTS.length);
+            document.getElementById('customPromptInput').value = RANDOM_PROMPTS[randomIndex];
+        }
+
+        function addFashionPlayer(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('playerNameInput');
+            const name = nameInput.value.trim();
+
+            if (!name) return;
+
+            fashionPlayers.push({
+                id: Date.now() + Math.random(),
+                name: name,
+                drawingDataUrl: null,
+                ratings: {}
+            });
+
+            nameInput.value = '';
+            renderPlayerList();
+        }
+
+        function removeFashionPlayer(id) {
+            fashionPlayers = fashionPlayers.filter(p => p.id !== id);
+            renderPlayerList();
+        }
+
+        function renderPlayerList() {
+            const container = document.getElementById('playerList');
+            const countEl = document.getElementById('playerCount');
+            const startBtn = document.getElementById('startFashionBtn');
+            const warnEl = document.getElementById('playerMinWarn');
+
+            countEl.textContent = fashionPlayers.length;
+
+            if (fashionPlayers.length === 0) {
+                container.innerHTML = `
+                    <div id="emptyPlayerNotice" class="w-full h-16 flex items-center justify-center text-slate-400 text-sm font-medium">
+                        No players added yet. Type a name above to join!
+                    </div>`;
+            } else {
+                container.innerHTML = fashionPlayers.map((player, index) => `
+                    <div class="bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-2">
+                        <span class="w-5 h-5 bg-purple-100 text-purple-700 rounded-full font-bold text-xs flex items-center justify-center">${index + 1}</span>
+                        <span class="font-bold text-slate-700 text-sm">${escapeHtml(player.name)}</span>
+                        <button onclick="removeFashionPlayer(${player.id})" class="text-rose-400 hover:text-rose-600 font-bold ml-1 text-xs">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            if (fashionPlayers.length >= 2) {
+                startBtn.disabled = false;
+                startBtn.className = "w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-4 rounded-2xl text-lg shadow-lg transition duration-200 flex items-center justify-center gap-2 border-b-4 border-purple-900 cursor-pointer active:scale-95";
+                warnEl.textContent = "Ready to play!";
+                warnEl.className = "text-xs text-green-600 font-bold";
+            } else {
+                startBtn.disabled = true;
+                startBtn.className = "w-full bg-slate-300 text-slate-500 cursor-not-allowed font-extrabold py-4 rounded-2xl text-lg shadow-lg transition duration-200 flex items-center justify-center gap-2 border-b-4 border-slate-400";
+                warnEl.textContent = "At least 2 players required to start";
+                warnEl.className = "text-xs text-purple-600 font-bold";
+            }
+        }
+
+        function startFashionShowGame() {
+            fashionPrompt = document.getElementById('customPromptInput').value.trim() || "Fashion Outfit";
+            fashionTimerDuration = parseInt(document.getElementById('timerSelect').value, 10) || 0;
+            currentFashionPlayerIdx = 0;
+
+            showPassDeviceModal(
+                `Fashion Show Starting!`,
+                `Hand the device to <span class="font-extrabold text-purple-600">${escapeHtml(fashionPlayers[0].name)}</span> to draw!`,
+                () => beginPlayerDrawingTurn()
+            );
+        }
+
+        function beginPlayerDrawingTurn() {
+            const player = fashionPlayers[currentFashionPlayerIdx];
+
+            document.getElementById('modeTag').textContent = "Fashion Show";
+            document.getElementById('modeTag').className = "bg-purple-100 text-purple-700 text-xs font-bold px-2.5 py-1 rounded-lg";
+            document.getElementById('turnInfo').textContent = `${player.name}'s Turn`;
+            document.getElementById('currentPromptText').textContent = fashionPrompt;
+
+            document.getElementById('freeDrawHeaderActions').classList.add('hidden');
+            document.getElementById('fashionHeaderActions').classList.remove('hidden');
+
+            showScreen('studioScreen');
+
+            undoStack = [];
+            redoStack = [];
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Start Timer if enabled
+            if (fashionTimerDuration > 0) {
+                fashionTimeRemaining = fashionTimerDuration;
+                document.getElementById('timerDisplay').classList.remove('hidden');
+                document.getElementById('timeRemainingText').textContent = `${fashionTimeRemaining}s`;
+
+                stopFashionTimer();
+                fashionTimerInterval = setInterval(() => {
+                    fashionTimeRemaining--;
+                    document.getElementById('timeRemainingText').textContent = `${fashionTimeRemaining}s`;
+
+                    if (fashionTimeRemaining <= 0) {
+                        stopFashionTimer();
+                        submitFashionDrawing();
+                    }
+                }, 1000);
+            } else {
+                document.getElementById('timerDisplay').classList.add('hidden');
+            }
+        }
+
+        function stopFashionTimer() {
+            if (fashionTimerInterval) {
+                clearInterval(fashionTimerInterval);
+                fashionTimerInterval = null;
+            }
+        }
+
+        function submitFashionDrawing() {
+            stopFashionTimer();
+
+            const player = fashionPlayers[currentFashionPlayerIdx];
+            player.drawingDataUrl = canvas.toDataURL();
+
+            currentFashionPlayerIdx++;
+
+            if (currentFashionPlayerIdx < fashionPlayers.length) {
+                const nextPlayer = fashionPlayers[currentFashionPlayerIdx];
+                showPassDeviceModal(
+                    `Drawing Saved!`,
+                    `Hand the device to <span class="font-extrabold text-purple-600">${escapeHtml(nextPlayer.name)}</span> to draw!`,
+                    () => beginPlayerDrawingTurn()
+                );
+            } else {
+                currentRatingDrawingIdx = 0;
+                startRatingPhase();
+            }
+        }
+
+        /* ==========================================================================
+           FASHION SHOW RATING & VOTING
+           ========================================================================== */
+        function startRatingPhase() {
+            currentRaterIdx = 0;
+            const artist = fashionPlayers[currentRatingDrawingIdx];
+            
+            if (fashionPlayers[currentRaterIdx].id === artist.id) {
+                currentRaterIdx++;
+            }
+
+            const rater = fashionPlayers[currentRaterIdx];
+
+            showPassDeviceModal(
+                `Time to Rate!`,
+                `Hand the device to <span class="font-extrabold text-purple-600">${escapeHtml(rater.name)}</span> to rate ${escapeHtml(artist.name)}'s drawing!`,
+                () => setupRatingScreen()
+            );
+        }
+
+        function setupRatingScreen() {
+            const artist = fashionPlayers[currentRatingDrawingIdx];
+            const rater = fashionPlayers[currentRaterIdx];
+
+            document.getElementById('ratingPromptTitle').textContent = `Artwork #${currentRatingDrawingIdx + 1}`;
+            document.getElementById('artistNameDisplay').innerHTML = `Created by: <span class="text-purple-600 font-bold">${escapeHtml(artist.name)}</span>`;
+            document.getElementById('ratingArtworkImg').src = artist.drawingDataUrl;
+            document.getElementById('currentRaterName').textContent = rater.name;
+
+            selectedStarScore = 0;
+            updateStarDisplay(0);
+
+            showScreen('ratingScreen');
+        }
+
+        function setStarRating(score) {
+            selectedStarScore = score;
+            updateStarDisplay(score);
+
+            const btn = document.getElementById('submitRatingBtn');
+            btn.disabled = false;
+            btn.className = "w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-3 rounded-xl text-base shadow-md transition active:scale-95 cursor-pointer border-b-4 border-purple-900";
+        }
+
+        function updateStarDisplay(score) {
+            const stars = document.querySelectorAll('.star-rating i');
+            stars.forEach((star, idx) => {
+                if (idx < score) {
+                    star.className = "fa-solid fa-star text-amber-400 cursor-pointer";
+                } else {
+                    star.className = "fa-regular fa-star text-slate-300 cursor-pointer";
+                }
+            });
+        }
+
+        function submitCurrentRating() {
+            if (selectedStarScore === 0) return;
+
+            const artist = fashionPlayers[currentRatingDrawingIdx];
+            const rater = fashionPlayers[currentRaterIdx];
+
+            artist.ratings[rater.id] = selectedStarScore;
+
+            let nextRaterIdx = currentRaterIdx + 1;
+            while (nextRaterIdx < fashionPlayers.length && fashionPlayers[nextRaterIdx].id === artist.id) {
+                nextRaterIdx++;
+            }
+
+            if (nextRaterIdx < fashionPlayers.length) {
+                currentRaterIdx = nextRaterIdx;
+                const nextRater = fashionPlayers[currentRaterIdx];
+
+                showPassDeviceModal(
+                    `Rating Submitted!`,
+                    `Hand device to <span class="font-extrabold text-purple-600">${escapeHtml(nextRater.name)}</span> to rate this drawing!`,
+                    () => setupRatingScreen()
+                );
+            } else {
+                currentRatingDrawingIdx++;
+
+                if (currentRatingDrawingIdx < fashionPlayers.length) {
+                    startRatingPhase();
+                } else {
+                    showFashionResults();
+                }
+            }
+        }
+
+        /* ==========================================================================
+           FASHION SHOW RESULTS & LEADERBOARD
+           ========================================================================== */
+        function showFashionResults() {
+            fashionPlayers.forEach(player => {
+                const scores = Object.values(player.ratings);
+                if (scores.length > 0) {
+                    const sum = scores.reduce((a, b) => a + b, 0);
+                    player.avgScore = (sum / scores.length).toFixed(1);
+                } else {
+                    player.avgScore = "0.0";
+                }
+            });
+
+            fashionPlayers.sort((a, b) => b.avgScore - a.avgScore);
+
+            const container = document.getElementById('leaderboardContainer');
+            container.innerHTML = fashionPlayers.map((player, idx) => {
+                let badgeClass = "bg-slate-100 text-slate-600";
+                let rankIcon = `#${idx + 1}`;
+
+                if (idx === 0) {
+                    badgeClass = "bg-amber-100 text-amber-700 border-2 border-amber-300";
+                    rankIcon = "🥇 1st Place";
+                } else if (idx === 1) {
+                    badgeClass = "bg-slate-200 text-slate-700";
+                    rankIcon = "🥈 2nd Place";
+                } else if (idx === 2) {
+                    badgeClass = "bg-amber-800/10 text-amber-800";
+                    rankIcon = "🥉 3rd Place";
+                }
+
+                return `
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <span class="font-black text-sm px-3 py-1 rounded-full ${badgeClass}">${rankIcon}</span>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-slate-800 text-lg">${escapeHtml(player.name)}</h4>
+                                <div class="text-amber-500 font-bold text-sm flex items-center gap-1">
+                                    <i class="fa-solid fa-star"></i> ${player.avgScore} / 5 Stars
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-16 h-12 bg-white rounded-lg border border-slate-200 overflow-hidden shadow-inner">
+                            <img src="${player.drawingDataUrl}" class="w-full h-full object-contain" alt="Drawing">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            showScreen('resultsScreen');
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        /* ==========================================================================
+           UTILITIES & HELPERS
+           ========================================================================== */
+        let passDeviceCallback = null;
+
+        function showPassDeviceModal(title, subtitle, onConfirm) {
+            document.getElementById('passDeviceTitle').textContent = title;
+            document.getElementById('passDeviceSubtitle').innerHTML = subtitle;
+            passDeviceCallback = onConfirm;
+            document.getElementById('passDeviceOverlay').classList.remove('hidden');
+        }
+
+        function acknowledgePassDevice() {
+            document.getElementById('passDeviceOverlay').classList.add('hidden');
+            if (passDeviceCallback) passDeviceCallback();
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
